@@ -477,6 +477,15 @@ func (g *GKE) nodePoolForPod(p *corev1.Pod) (*containerv1beta1.NodePool, error) 
 
 	nodeServiceAccount := g.ClusterContext.NodeServiceAccount
 	if sa, ok := p.Annotations[AnnotationNodeServiceAccount]; ok {
+		sa = strings.TrimSpace(sa)
+		if !g.isAllowedNodeServiceAccount(sa) {
+			if g.Recorder != nil {
+				g.Recorder.Eventf(p, corev1.EventTypeWarning, EventNodePoolCreationFailed,
+					"Node service account %q is not in the allowed node service accounts list", sa)
+			}
+			return nil, fmt.Errorf("%w: service account %q is not allowed",
+				ErrUnauthorizedNodeServiceAccount, sa)
+		}
 		nodeServiceAccount = sa
 	}
 
@@ -1116,4 +1125,22 @@ func (g *GKE) DeleteStaticNodePools(ctx context.Context, nodepoolNames []string,
 	}
 
 	return allErrors
+}
+
+// isAllowedNodeServiceAccount checks whether sa is authorized via the operator-configured
+// allowlist (GCP_ALLOWED_NODE_SERVICE_ACCOUNTS) or matches the cluster default NodeServiceAccount.
+// Fails closed when the allowlist is empty.
+func (g *GKE) isAllowedNodeServiceAccount(sa string) bool {
+	if sa == "" {
+		return false
+	}
+	if sa == g.ClusterContext.NodeServiceAccount {
+		return true
+	}
+	for _, allowed := range g.ClusterContext.AllowedNodeServiceAccounts {
+		if strings.TrimSpace(allowed) == sa {
+			return true
+		}
+	}
+	return false
 }
