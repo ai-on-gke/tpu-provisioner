@@ -106,6 +106,9 @@ func (r *CreationReconciler) Reconcile(ctx context.Context, req ctrl.Request) (c
 		} else if errors.Is(err, cloud.ErrNodePoolDeletedToBeRecreated) {
 			lg.Info("Deleted a node pool that is to be recreated, requeuing")
 			return ctrl.Result{Requeue: true}, nil
+		} else if errors.Is(err, cloud.ErrUnauthorizedNodeServiceAccount) {
+			lg.Error(err, "Refusing to create node pool due to unauthorized node service account")
+			return ctrl.Result{}, nil
 		} else {
 			return ctrl.Result{}, err
 		}
