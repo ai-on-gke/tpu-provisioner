@@ -282,6 +282,8 @@ Some configuration parameters are set via environment variables for the provisio
     *   If `true`, `GcfsConfig.Enabled` is set to `true` on the node pools, and any configured `GCP_NODE_SECONDARY_DISK` (secondary boot disk) is populated.
     *   If `false`, `GcfsConfig.Enabled` is explicitly set to `false` and `GCP_NODE_SECONDARY_DISK` if present is ignored (with a logged warning).
 
+*   `GCP_ALLOWED_NODE_SERVICE_ACCOUNTS`: (Optional) Comma-separated allowlist of GCP service accounts that Pods may request via the `tpu-provisioner.cloud.google.com/node-service-account` annotation on dynamically provisioned node pools. Defaults to empty (**fail-closed**): any Pod requesting a service account other than `GCP_NODE_SERVICE_ACCOUNT` is rejected unless explicitly listed here. The controller's GCP service account must also be granted `roles/iam.serviceAccountUser` specifically on each allowlisted service account (never project-wide).
+
 Some configuration parameters come from environment variables rather than the configmap, particularly those that are shared across both statically and dynamically created nodepools managed by the provisioner. This includes the following environment variables typically set in the manager configmap (note that the `STATIC_NODEPOOL_CREATE_CONCURRENCY` environment variable is distinct from the `CONCURRENCY` environment variable to allow for separate nodepool create operation limits between static and dynamic nodepools):
 
 ```bash
@@ -295,6 +297,7 @@ GCP_CLUSTER: test-cluster
 GCP_NODE_ADDITIONAL_NETWORKS: test-network:test-subnet
 GCP_NODE_TAGS: test-tag
 GCP_NODE_SERVICE_ACCOUNT: my-service-account-email
+GCP_ALLOWED_NODE_SERVICE_ACCOUNTS: allowed-sa-1@my-project.iam.gserviceaccount.com,allowed-sa-2@my-project.iam.gserviceaccount.com
 GKE_MAX_PODS_PER_NODE: "15"
 ENABLE_IMAGE_STREAMING: "false"
 ```

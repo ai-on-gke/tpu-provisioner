@@ -28,11 +28,12 @@ type Config struct {
 	GKEEndpoint    string `envconfig:"GKE_ENDPOINT" default:""`
 	GKEDisableAuth bool   `envconfig:"GKE_DISABLE_AUTH" default:"false"`
 
-	GCPProjectID          string `envconfig:"GCP_PROJECT_ID"`
-	GCPClusterLocation    string `envconfig:"GCP_CLUSTER_LOCATION"`
-	GCPZone               string `envconfig:"GCP_ZONE"`
-	GCPCluster            string `envconfig:"GCP_CLUSTER"`
-	GCPNodeServiceAccount string `envconfig:"GCP_NODE_SERVICE_ACCOUNT"`
+	GCPProjectID                  string   `envconfig:"GCP_PROJECT_ID"`
+	GCPClusterLocation            string   `envconfig:"GCP_CLUSTER_LOCATION"`
+	GCPZone                       string   `envconfig:"GCP_ZONE"`
+	GCPCluster                    string   `envconfig:"GCP_CLUSTER"`
+	GCPNodeServiceAccount         string   `envconfig:"GCP_NODE_SERVICE_ACCOUNT"`
+	GCPAllowedNodeServiceAccounts []string `envconfig:"GCP_ALLOWED_NODE_SERVICE_ACCOUNTS"`
 
 	GCPNodeTags               []string `envconfig:"GCP_NODE_TAGS"`
 	GCPPodToNodeLabels        []string `envconfig:"GCP_POD_TO_NODE_LABELS"`

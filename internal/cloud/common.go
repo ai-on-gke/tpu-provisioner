@@ -33,7 +33,8 @@ const (
 	// AnnotationAdditionalNodeNetworks is a comma-separated list of additional networks and subnets to attach to the node pool.
 	// Format: "<network-name>:<subnet-name>, ..."
 	AnnotationAdditionalNodeNetworks = "tpu-provisioner.cloud.google.com/additional-node-networks"
-	// AnnotatationServiceAccount is the GCP service account to use for the node pool.
+	// AnnotationNodeServiceAccount is the GCP service account to use for the node pool.
+	// Must match GCP_NODE_SERVICE_ACCOUNT or be allowlisted in GCP_ALLOWED_NODE_SERVICE_ACCOUNTS.
 	AnnotationNodeServiceAccount = "tpu-provisioner.cloud.google.com/node-service-account"
 
 	EventNodePoolCreationStarted   = "NodePoolCreationStarted"
@@ -87,7 +88,10 @@ type Provider interface {
 	DiffStaticNodePools(existingNodepools []NodePoolRef, desiredNodepools []*DesiredStaticNodePool) (toCreate []*DesiredStaticNodePool, toDeleteMissing []string, toDeleteUpdate []string, toDeleteError []string, err error)
 }
 
-var ErrDuplicateRequest = errors.New("duplicate request")
+var (
+	ErrDuplicateRequest               = errors.New("duplicate request")
+	ErrUnauthorizedNodeServiceAccount = errors.New("unauthorized node service account")
+)
 
 type NodePoolRef struct {
 	Name string

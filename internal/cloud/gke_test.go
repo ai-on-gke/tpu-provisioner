@@ -1981,3 +1981,90 @@ func TestStaticImageStreamingConfig(t *testing.T) {
 		}
 	})
 }
+
+func TestNodePoolForPodServiceAccountAllowlist(t *testing.T) {
+	const (
+		defaultSA = "test-sa@test-project.iam.gserviceaccount.com"
+		allowed1  = "allowed-1@test-project.iam.gserviceaccount.com"
+		allowed2  = "allowed-2@test-project.iam.gserviceaccount.com"
+		ownerSA   = "project-owner@test-project.iam.gserviceaccount.com"
+	)
+
+	cases := []struct {
+		name          string
+		allowlist     []string
+		saAnnotation  *string
+		wantSA        string
+		wantUnauthErr bool
+	}{
+		{
+			name:   "no annotation uses cluster default SA",
+			wantSA: defaultSA,
+		},
+		{
+			name:         "annotation matching default SA is allowed with empty allowlist",
+			saAnnotation: ptr(defaultSA),
+			wantSA:       defaultSA,
+		},
+		{
+			name:          "annotation rejected when allowlist is empty (fail-closed)",
+			saAnnotation:  ptr(allowed1),
+			wantUnauthErr: true,
+		},
+		{
+			name:         "allowlisted SA is allowed",
+			allowlist:    []string{allowed1, " " + allowed2 + " "},
+			saAnnotation: ptr(allowed1),
+			wantSA:       allowed1,
+		},
+		{
+			name:         "second allowlisted SA with surrounding whitespace is allowed",
+			allowlist:    []string{allowed1, " " + allowed2 + " "},
+			saAnnotation: ptr(" " + allowed2 + " "),
+			wantSA:       allowed2,
+		},
+		{
+			name:          "arbitrary unallowlisted SA is rejected",
+			allowlist:     []string{allowed1, allowed2},
+			saAnnotation:  ptr(ownerSA),
+			wantUnauthErr: true,
+		},
+		{
+			name:          "empty/whitespace annotation is rejected",
+			allowlist:     []string{allowed1},
+			saAnnotation:  ptr("   "),
+			wantUnauthErr: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gke, _ := newTestGKE(t)
+			gke.ClusterContext.AllowedNodeServiceAccounts = tc.allowlist
+
+			pod := buildPod(podBuild{})
+			if tc.saAnnotation != nil {
+				if pod.Annotations == nil {
+					pod.Annotations = map[string]string{}
+				}
+				pod.Annotations[AnnotationNodeServiceAccount] = *tc.saAnnotation
+			}
+
+			np, err := gke.nodePoolForPod(pod)
+			if tc.wantUnauthErr {
+				if !errors.Is(err, ErrUnauthorizedNodeServiceAccount) {
+					t.Fatalf("expected ErrUnauthorizedNodeServiceAccount, got err=%v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("nodePoolForPod() unexpected error: %v", err)
+			}
+			if np.Config.ServiceAccount != tc.wantSA {
+				t.Errorf("ServiceAccount = %q, want %q", np.Config.ServiceAccount, tc.wantSA)
+			}
+		})
+	}
+}
+
+func ptr(s string) *string { return &s }
